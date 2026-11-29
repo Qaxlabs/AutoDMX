@@ -99,10 +99,16 @@ export async function POST(request: NextRequest) {
     // A. Parse and process direct DMs inside entry.messaging
     const messagingList = entry.messaging || [];
     for (const msg of messagingList) {
+      if (msg.message?.is_echo) continue;
       const senderId = msg.sender?.id;
       const recipientId = msg.recipient?.id;
-      const messageText = msg.message?.text || '';
-      if (senderId && recipientId && msg.message) {
+      const messageText =
+        msg.message?.quick_reply?.payload ||
+        msg.message?.text ||
+        msg.postback?.payload ||
+        msg.postback?.title ||
+        '';
+      if (senderId && recipientId && (msg.message || msg.postback)) {
         try {
           await handleMessageEvent(senderId, recipientId, messageText);
         } catch (msgErr) {
@@ -116,11 +122,16 @@ export async function POST(request: NextRequest) {
     for (const change of changes) {
       if (change.field === 'messages') {
         const messageValue = change.value;
-        if (messageValue) {
+        if (messageValue && !messageValue.message?.is_echo) {
           const senderId = messageValue.sender?.id;
           const recipientId = messageValue.recipient?.id;
-          const messageText = messageValue.message?.text || '';
-          if (senderId && recipientId) {
+          const messageText =
+            messageValue.message?.quick_reply?.payload ||
+            messageValue.message?.text ||
+            messageValue.postback?.payload ||
+            messageValue.postback?.title ||
+            '';
+          if (senderId && recipientId && (messageValue.message || messageValue.postback)) {
             try {
               await handleMessageEvent(senderId, recipientId, messageText);
             } catch (msgErr) {

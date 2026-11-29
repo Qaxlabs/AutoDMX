@@ -73,17 +73,26 @@ interface DecryptedAccount {
   ig_username?: string;
 }
 
+interface QuickReplyOption {
+  content_type: string;
+  title: string;
+  payload: string;
+}
+
 /**
- * Builds the final message string containing the final message and redirect-wrapped links.
+ * Builds the final DM payload (using Meta Button Template for tracked links, with plain text fallback).
  */
-async function buildFinalMessage(automation: InstagramAutomation): Promise<string> {
+async function buildFinalMessagePayload(automation: InstagramAutomation): Promise<{
+  text: string;
+  messagePayload: Record<string, unknown>;
+}> {
   const finalMsg = automation.message || '';
   const links = automation.links || [];
-  let fullMessage = finalMsg;
+  let plainText = finalMsg;
+  const trackingLinks: string[] = [];
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
   if (links.length > 0) {
-    const trackingLinks: string[] = [];
     for (const link of links) {
       const { data: trackData, error: trackError } = await supabase
         .from('tracked_links')
@@ -101,55 +110,136 @@ async function buildFinalMessage(automation: InstagramAutomation): Promise<strin
         trackingLinks.push(`${siteUrl}/r/${trackData.id}`);
       }
     }
-    fullMessage += '\n\n' + trackingLinks.join('\n');
+    plainText = (finalMsg ? finalMsg + '\n\n' : '') + trackingLinks.join('\n');
   }
-  return fullMessage;
+
+  if (trackingLinks.length > 0) {
+    // Meta Button Template allows up to 3 web_url buttons and 640 chars of text,
+    // which avoids cold-DM plain-text URL filtering by Instagram for non-followers.
+    const templateButtons = trackingLinks.slice(0, 3).map((url, idx) => ({
+      type: 'web_url',
+      url,
+      title: trackingLinks.length === 1 ? 'Open Link' : `Open Link ${idx + 1}`,
+    }));
+    const templateText = (finalMsg.trim() || 'Here is your requested link:').slice(0, 640);
+    return {
+      text: plainText,
+      messagePayload: {
+        attachment: {
+          type: 'template',
+          payload: {
+            template_type: 'button',
+            text: templateText,
+            buttons: templateButtons,
+          },
+        },
+      },
+    };
+  }
+
+  return {
+    text: plainText,
+    messagePayload: { text: plainText },
+  };
 }
 
 /**
- * Verifies follow status of the user using the Instagram profile API.
+ * Builds a clean follow-gate prompt with @username mention (no external URLs) and quick reply button.
+ */
+function buildFollowPrompt(
+  automation: InstagramAutomation,
+  igUsername?: string,
+  buttonTitle = 'I followed!'
+): {
+  text: string;
+  messagePayload: Record<string, unknown>;
+} {
+  let followPrompt =
+    automation.follow_prompt_message || 'Please follow our profile first to get the link!';
+  if (igUsername) {
+    followPrompt += `\n\n👉 Follow @${igUsername} and then tap "${buttonTitle}" below.`;
+  }
+  const quickReplies: QuickReplyOption[] = [
+    {
+      content_type: 'text',
+      title: buttonTitle,
+      payload: 'I_FOLLOWED',
+    },
+  ];
+  return {
+    text: followPrompt,
+    messagePayload: {
+      text: followPrompt,
+      quick_replies: quickReplies,
+    },
+  };
+}
+
+/**
+ * Verifies follow status of the user via Meta's `is_user_follow_business` field.
+ * Note: Meta requires DM user consent before returning `is_user_follow_business`.
+ * On an initial comment (failOpenOnError = false), missing consent returns false so the Follow Prompt is sent.
  */
 async function checkFollowStatus(
   senderId: string,
   accessToken: string,
   contactId: string,
-  automationId: string
+  automationId: string,
+  failOpenOnError: boolean
 ): Promise<boolean> {
   try {
     console.log(`[Meta API] Checking follow status for IGSID: ${senderId}`);
     const profileRes = await fetchWithBackoff(
-      `https://graph.instagram.com/v21.0/${senderId}?fields=follows_business&access_token=${accessToken}`,
+      `https://graph.instagram.com/v21.0/${senderId}?fields=is_user_follow_business&access_token=${accessToken}`,
       { method: 'GET' }
     );
     const profileData = await profileRes.json();
 
     if (profileData.error) {
       console.error(`[Meta API Error] Follow status check returned error:`, profileData.error.message);
+      if (failOpenOnError) {
+        await supabase.from('message_log').insert({
+          contact_id: contactId,
+          automation_id: automationId,
+          direction: 'out',
+          content: `Follow check passed (failed open on error: ${profileData.error.message})`,
+          status: 'follow_passed',
+        });
+        return true;
+      }
       await supabase.from('message_log').insert({
         contact_id: contactId,
         automation_id: automationId,
         direction: 'out',
-        content: `Follow check passed (failed open on error: ${profileData.error.message})`,
-        status: 'follow_passed',
+        content: `Follow check deferred (${profileData.error.message}) — sending follow prompt`,
+        status: 'follow_failed',
       });
-      return true; // Fail open
+      return false;
     }
 
-    if (profileData.follows_business === undefined) {
+    if (profileData.is_user_follow_business === undefined) {
       console.warn(
-        `[Meta API Warning] 'follows_business' field is missing or unavailable. Meta may have deprecated it or client permissions are insufficient. Defaulting to 'true' (fail open).`
+        `[Meta API Warning] 'is_user_follow_business' field is missing or unavailable.`
       );
-      await supabase.from('message_log').insert({
-        contact_id: contactId,
-        automation_id: automationId,
-        direction: 'out',
-        content: 'Follow check passed (failed open due to missing field)',
-        status: 'follow_passed',
-      });
-      return true; // Fail open
+      if (failOpenOnError) {
+        await supabase.from('message_log').insert({
+          contact_id: contactId,
+          automation_id: automationId,
+          direction: 'out',
+          content: 'Follow check passed (failed open due to missing field)',
+          status: 'follow_passed',
+        });
+        return true;
+      }
+      return false;
     }
 
-    const isFollowing = !!profileData.follows_business;
+    const isFollowing = !!profileData.is_user_follow_business;
+    await supabase
+      .from('contacts')
+      .update({ follows_business: isFollowing })
+      .eq('id', contactId);
+
     await supabase.from('message_log').insert({
       contact_id: contactId,
       automation_id: automationId,
@@ -161,14 +251,79 @@ async function checkFollowStatus(
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     console.error(`[Meta API Error] Failed to fetch user profile:`, err);
+    if (failOpenOnError) {
+      await supabase.from('message_log').insert({
+        contact_id: contactId,
+        automation_id: automationId,
+        direction: 'out',
+        content: `Follow check passed (failed open on exception: ${errorMsg})`,
+        status: 'follow_passed',
+      });
+      return true;
+    }
+    return false;
+  }
+}
+
+/**
+ * Dispatches an Instagram DM (template or text) with automatic plain-text fallback on template rejection,
+ * and records the result in `message_log`.
+ */
+async function dispatchInstagramDm(params: {
+  igUserId: string;
+  accessToken: string;
+  contactId: string;
+  automationId: string;
+  recipient: { comment_id: string } | { id: string };
+  messagePayload: Record<string, unknown>;
+  fallbackText: string;
+}) {
+  const { igUserId, accessToken, contactId, automationId, recipient, messagePayload, fallbackText } = params;
+
+  const sendRequest = async (msgObj: Record<string, unknown>) => {
+    const res = await fetchWithBackoff(
+      `https://graph.instagram.com/v21.0/${igUserId}/messages`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recipient,
+          message: msgObj,
+          access_token: accessToken,
+        }),
+      }
+    );
+    return res.json();
+  };
+
+  let dmData = await sendRequest(messagePayload);
+
+  // If Meta rejects an attachment/button template payload, fall back once to plain text
+  if (dmData.error && 'attachment' in messagePayload && fallbackText) {
+    console.warn(
+      `[Meta API Warning] Template DM rejected (${dmData.error.message}). Retrying as plain text.`
+    );
+    dmData = await sendRequest({ text: fallbackText });
+  }
+
+  if (dmData.error) {
+    console.error(`[Meta API Error] Failed to send DM:`, dmData.error.message);
     await supabase.from('message_log').insert({
       contact_id: contactId,
       automation_id: automationId,
       direction: 'out',
-      content: `Follow check passed (failed open on exception: ${errorMsg})`,
-      status: 'follow_passed',
+      content: fallbackText,
+      status: `failed: ${dmData.error.message}`,
     });
-    return true; // Fail open
+  } else {
+    console.log(`[Meta API] DM sent successfully`);
+    await supabase.from('message_log').insert({
+      contact_id: contactId,
+      automation_id: automationId,
+      direction: 'out',
+      content: fallbackText,
+      status: 'sent',
+    });
   }
 }
 
@@ -182,7 +337,7 @@ async function sendOrQueueReply(
   comment: InstagramComment,
   automation: InstagramAutomation,
   text: string,
-  quickReplies?: Array<{ content_type: string; title: string; payload: string }>
+  messagePayload: Record<string, unknown>
 ) {
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const { count } = await supabase
@@ -197,48 +352,15 @@ async function sendOrQueueReply(
 
   if (!isRateLimitExceeded) {
     console.log(`[Meta API] Sending private reply for comment ${comment.id}`);
-    const body: {
-      recipient: { comment_id: string };
-      message: { text: string; quick_replies?: Array<{ content_type: string; title: string; payload: string }> };
-      access_token: string;
-    } = {
+    await dispatchInstagramDm({
+      igUserId: account.ig_user_id,
+      accessToken,
+      contactId,
+      automationId: automation.id,
       recipient: { comment_id: comment.id },
-      message: { text },
-      access_token: accessToken,
-    };
-
-    if (quickReplies && quickReplies.length > 0) {
-      body.message.quick_replies = quickReplies;
-    }
-
-    const dmRes = await fetchWithBackoff(
-      `https://graph.instagram.com/v21.0/${account.ig_user_id}/messages`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }
-    );
-    const dmData = await dmRes.json();
-    if (dmData.error) {
-      console.error(`[Meta API Error] Failed to send private DM:`, dmData.error.message);
-      await supabase.from('message_log').insert({
-        contact_id: contactId,
-        automation_id: automation.id,
-        direction: 'out',
-        content: text,
-        status: `failed: ${dmData.error.message}`,
-      });
-    } else {
-      console.log(`[Meta API] Private DM sent successfully for comment ${comment.id}`);
-      await supabase.from('message_log').insert({
-        contact_id: contactId,
-        automation_id: automation.id,
-        direction: 'out',
-        content: text,
-        status: 'sent',
-      });
-    }
+      messagePayload,
+      fallbackText: text,
+    });
   } else {
     console.log(`[Send Queue] Rate limit of 200 reached. Queueing message for comment ${comment.id}`);
     await supabase.from('send_queue').insert({
@@ -247,7 +369,7 @@ async function sendOrQueueReply(
       payload: {
         comment_id: comment.id,
         message: text,
-        quick_replies: quickReplies,
+        message_payload: messagePayload,
         comment_created_time: comment.created_time,
       },
       scheduled_for: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
@@ -395,52 +517,43 @@ export async function handleCommentTrigger(
     const requiresFollow = automation.requires_follow ?? false;
 
     let messageText = '';
-    let quickReplies: Array<{ content_type: string; title: string; payload: string }> | undefined = undefined;
+    let messagePayload: Record<string, unknown> = {};
     let nextStep = 'completed';
 
     if (requiresFollow) {
-      // Bug fix: Check actual follow status FIRST before deciding what to send.
-      // Previously, the follow prompt was sent unconditionally — even to existing followers.
-      // Now: followers get the link immediately, non-followers get the prompt.
+      // Check follow status without failing open: if Meta requires DM user consent first,
+      // send the Follow Prompt so the user taps "I followed!" and grants consent.
       console.log(`[Instagram Trigger] Follow gate enabled — checking if ${comment.from.id} is already following...`);
       const isAlreadyFollowing = await checkFollowStatus(
         comment.from.id,
         accessToken,
         contactId,
-        automation.id
+        automation.id,
+        false
       );
 
       if (isAlreadyFollowing) {
-        // Already a follower — skip the gate and send the link directly
         console.log(`[Instagram Trigger] User is already following. Sending final message directly.`);
-        const finalMsg = await buildFinalMessage(automation);
-        messageText = finalMsg;
+        const finalPayload = await buildFinalMessagePayload(automation);
+        messageText = finalPayload.text;
+        messagePayload = finalPayload.messagePayload;
         nextStep = 'completed';
       } else {
-        // Not a follower — ask them to follow first
-        console.log(`[Instagram Trigger] User is not following. Sending follow prompt.`);
-        let followPrompt = automation.follow_prompt_message || 'Please follow our profile first to get the link!';
-        if (account.ig_username) {
-          followPrompt += `\n\n👉 Follow here: https://www.instagram.com/${account.ig_username}`;
-        }
-        messageText = followPrompt;
-        quickReplies = [
-          {
-            content_type: 'text',
-            title: 'I followed!',
-            payload: 'I_FOLLOWED',
-          },
-        ];
+        console.log(`[Instagram Trigger] Follow not verified yet. Sending follow prompt.`);
+        const prompt = buildFollowPrompt(automation, account.ig_username);
+        messageText = prompt.text;
+        messagePayload = prompt.messagePayload;
         nextStep = 'awaiting_follow_recheck';
       }
     } else {
-      const finalMsg = await buildFinalMessage(automation);
-      messageText = finalMsg;
+      const finalPayload = await buildFinalMessagePayload(automation);
+      messageText = finalPayload.text;
+      messagePayload = finalPayload.messagePayload;
       nextStep = 'completed';
     }
 
     // 5. Send or queue the private reply message (one-shot comment reply limit)
-    await sendOrQueueReply(account, accessToken, contactId, comment, automation, messageText, quickReplies);
+    await sendOrQueueReply(account, accessToken, contactId, comment, automation, messageText, messagePayload);
 
     // 6. Upsert conversation state
     const { data: existingState } = await supabase
@@ -551,52 +664,19 @@ export async function handleMessageEvent(
 
     // Helper to send a DM and log it, attributed to the correct automation
     const sendDmAndLog = async (
-      msgText: string,
-      automationId: string,
-      quickReplies?: Array<{ content_type: string; title: string; payload: string }>
+      fallbackText: string,
+      messagePayload: Record<string, unknown>,
+      automationId: string
     ) => {
-      const body: {
-        recipient: { id: string };
-        message: { text: string; quick_replies?: Array<{ content_type: string; title: string; payload: string }> };
-        access_token: string;
-      } = {
+      await dispatchInstagramDm({
+        igUserId: account.ig_user_id,
+        accessToken,
+        contactId: contact.id,
+        automationId,
         recipient: { id: senderId },
-        message: { text: msgText },
-        access_token: accessToken,
-      };
-
-      if (quickReplies && quickReplies.length > 0) {
-        body.message.quick_replies = quickReplies;
-      }
-
-      const dmRes = await fetchWithBackoff(
-        `https://graph.instagram.com/v21.0/${account.ig_user_id}/messages`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }
-      );
-
-      const dmData = await dmRes.json();
-      if (dmData.error) {
-        console.error(`[Meta API Error] Failed to send DM reply:`, dmData.error.message);
-        await supabase.from('message_log').insert({
-          contact_id: contact.id,
-          automation_id: automationId,
-          direction: 'out',
-          content: msgText,
-          status: `failed: ${dmData.error.message}`,
-        });
-      } else {
-        await supabase.from('message_log').insert({
-          contact_id: contact.id,
-          automation_id: automationId,
-          direction: 'out',
-          content: msgText,
-          status: 'sent',
-        });
-      }
+        messagePayload,
+        fallbackText,
+      });
     };
 
     // 4. Collect all states that are still waiting for the user to follow
@@ -620,13 +700,15 @@ export async function handleMessageEvent(
       return;
     }
 
-    // Check follow status ONCE — reuse result for all pending automations
+    // Check follow status ONCE — user has now sent a DM so Meta grants user consent.
+    // Fail open on unexpected API permission/field errors so confirmed followers aren't stuck.
     console.log(`[Instagram Webhook DM] Checking follow status for ${pendingFollowStates.length} pending automation(s)...`);
     const isFollowingNow = await checkFollowStatus(
       senderId,
       accessToken,
       contact.id,
-      pendingFollowStates[0].automations!.id
+      pendingFollowStates[0].automations!.id,
+      true
     );
 
     if (isFollowingNow) {
@@ -634,8 +716,8 @@ export async function handleMessageEvent(
       console.log(`[Instagram Webhook DM] User is following. Sending links for ${pendingFollowStates.length} automation(s).`);
       for (const state of pendingFollowStates) {
         const automation = state.automations!;
-        const finalMsg = await buildFinalMessage(automation);
-        await sendDmAndLog(finalMsg, automation.id);
+        const finalPayload = await buildFinalMessagePayload(automation);
+        await sendDmAndLog(finalPayload.text, finalPayload.messagePayload, automation.id);
         await supabase
           .from('conversation_state')
           .update({ current_step: 'completed' })
@@ -644,21 +726,11 @@ export async function handleMessageEvent(
       }
     } else {
       // User is NOT following — send ONE re-prompt to avoid spamming.
-      // Use the most recent automation's follow prompt message.
       console.log(`[Instagram Webhook DM] User is not following. Sending a single re-prompt.`);
       await new Promise((resolve) => setTimeout(resolve, 2000));
       const mostRecentAutomation = pendingFollowStates[0].automations!;
-      let followPrompt = mostRecentAutomation.follow_prompt_message || 'Please follow our profile first to get the link!';
-      if (account.ig_username) {
-        followPrompt += `\n\n👉 Follow here: https://www.instagram.com/${account.ig_username}`;
-      }
-      await sendDmAndLog(followPrompt, mostRecentAutomation.id, [
-        {
-          content_type: 'text',
-          title: 'I followed! ✅',
-          payload: 'I_FOLLOWED',
-        },
-      ]);
+      const reprompt = buildFollowPrompt(mostRecentAutomation, account.ig_username, 'I followed! ✅');
+      await sendDmAndLog(reprompt.text, reprompt.messagePayload, mostRecentAutomation.id);
       // All states remain on awaiting_follow_recheck — they will be retried next time
     }
   } catch (err) {
