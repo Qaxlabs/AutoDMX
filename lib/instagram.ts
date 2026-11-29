@@ -689,11 +689,15 @@ export async function handleMessageEvent(
       return;
     }
 
-    // 5. State machine — handle "I followed!" reply
+    // 5. State machine — handle "I followed!" reply (quick reply tap, postback, or manual text reply)
+    const normalizedText = text.trim().toLowerCase();
     const isTapFollowed =
-      text.trim().toLowerCase() === 'i followed!' ||
-      text.trim().toLowerCase() === 'i followed! ✅' ||
-      text.trim() === 'I_FOLLOWED';
+      text.trim() === 'I_FOLLOWED' ||
+      normalizedText === 'i followed!' ||
+      normalizedText === 'i followed! ✅' ||
+      normalizedText === 'i followed' ||
+      normalizedText === 'followed' ||
+      normalizedText === 'done';
 
     if (!isTapFollowed) {
       console.log(`[Instagram Webhook DM] Message is not a follow confirmation, ignoring.`);
@@ -712,22 +716,27 @@ export async function handleMessageEvent(
     );
 
     if (isFollowingNow) {
-      // User is following — deliver every pending automation's link in sequence
+      // User is following — atomically claim each state and deliver links in sequence
       console.log(`[Instagram Webhook DM] User is following. Sending links for ${pendingFollowStates.length} automation(s).`);
       for (const state of pendingFollowStates) {
+        const { data: claimed } = await supabase
+          .from('conversation_state')
+          .update({ current_step: 'completed' })
+          .eq('id', state.id)
+          .eq('current_step', 'awaiting_follow_recheck')
+          .select('id')
+          .maybeSingle();
+
+        if (!claimed) continue;
+
         const automation = state.automations!;
         const finalPayload = await buildFinalMessagePayload(automation);
         await sendDmAndLog(finalPayload.text, finalPayload.messagePayload, automation.id);
-        await supabase
-          .from('conversation_state')
-          .update({ current_step: 'completed' })
-          .eq('id', state.id);
         console.log(`[Instagram Webhook DM] Delivered link for automation ${automation.id} and marked completed.`);
       }
     } else {
       // User is NOT following — send ONE re-prompt to avoid spamming.
       console.log(`[Instagram Webhook DM] User is not following. Sending a single re-prompt.`);
-      await new Promise((resolve) => setTimeout(resolve, 2000));
       const mostRecentAutomation = pendingFollowStates[0].automations!;
       const reprompt = buildFollowPrompt(mostRecentAutomation, account.ig_username, 'I followed! ✅');
       await sendDmAndLog(reprompt.text, reprompt.messagePayload, mostRecentAutomation.id);
