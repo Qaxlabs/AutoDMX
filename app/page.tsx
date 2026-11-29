@@ -243,11 +243,54 @@ function HeroDmPhone() {
 export default function Home() {
   const communityOrder: SocialKey[] = ["instagram", "youtube", "x", "github"];
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        name: "AutoDMX",
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web, Node.js, Linux, macOS, Windows",
+        url: "https://autodmx.netlify.app",
+        downloadUrl: "https://github.com/Qaxlabs/AutoDMX",
+        softwareVersion: "0.1.0",
+        license: "https://opensource.org/licenses/MIT",
+        description:
+          "Open-source, self-hosted ManyChat alternative for Instagram comment-to-DM automation with Follow Gate, Meta Button Templates, click analytics, and Supabase data ownership.",
+        author: {
+          "@type": "Organization",
+          name: "Qaxlabs",
+          url: "https://github.com/Qaxlabs",
+        },
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+        },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqItems.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.answer,
+          },
+        })),
+      },
+    ],
+  };
+
   return (
     <AppShell
       variant="marketing"
       cta={{ label: "Get started", href: "/dashboard" }}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* ====================== 1. Hero ====================== */}
       <section className="mx-auto w-[min(100%-48px,1080px)] pt-14 text-center sm:w-[min(100%-64px,1080px)] sm:pt-20">
         <h1 className="mx-auto max-w-[800px] text-balance text-[36px] leading-[40px] font-semibold tracking-[-0.045em] text-[#22221f] sm:text-[60px] sm:leading-[60px] dark:text-white">

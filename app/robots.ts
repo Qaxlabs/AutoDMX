@@ -5,8 +5,21 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
-        disallow: ["/dashboard", "/api/"],
+        allow: ["/", "/llms.txt", "/privacy", "/terms", "/data-deletion"],
+        disallow: ["/dashboard", "/api/", "/login", "/r/"],
+      },
+      {
+        userAgent: [
+          "OAI-SearchBot",
+          "ChatGPT-User",
+          "GPTBot",
+          "PerplexityBot",
+          "Google-Extended",
+          "ClaudeBot",
+          "Applebot-Extended",
+        ],
+        allow: ["/", "/llms.txt"],
+        disallow: ["/dashboard", "/api/", "/login", "/r/"],
       },
     ],
     sitemap: "https://autodmx.netlify.app/sitemap.xml",
