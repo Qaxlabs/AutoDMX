@@ -124,10 +124,12 @@ async function handleCron(request: NextRequest) {
       const payload = item.payload as {
         comment_id: string;
         message: string;
+        message_payload?: Record<string, unknown>;
         comment_created_time?: number;
       };
       const commentId = payload.comment_id;
       const message = payload.message;
+      const messageBody = payload.message_payload || { text: message };
 
       if (!commentId || !message) {
         throw new Error('Queue item payload is missing comment_id or message body');
@@ -158,7 +160,7 @@ async function handleCron(request: NextRequest) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             recipient: { comment_id: commentId },
-            message: { text: message },
+            message: messageBody,
             access_token: accessToken,
           }),
         }
