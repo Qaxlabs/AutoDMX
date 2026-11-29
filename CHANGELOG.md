@@ -1,34 +1,28 @@
 # Changelog
 
-All notable changes to AutoDMX will be documented in this file.
+All notable changes to AutoDMX are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-> **Convention:** Versions follow `MAJOR.MINOR.PATCH`.
-> - **MAJOR** — breaking changes
-> - **MINOR** — new features, backwards-compatible
-> - **PATCH** — bug fixes, backwards-compatible
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
 ## [Unreleased]
 
 ### Added
-- Initial public open-source release of AutoDMX
-- README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, LICENSE
-- GitHub issue & PR templates
-
-### Changed
-- Changed project license from custom Qaxlabs Source-Available License v1.0 to MIT License
-
-### Deprecated
-
-### Removed
+- Meta **Button Template** (`template_type: "button"`, `web_url` buttons) link delivery with automatic plain-text fallback (`lib/instagram.ts`)
+- Dashboard React error boundary (`app/dashboard/error.tsx`) and client-side `AccountSwitcher` (`app/dashboard/analytics/AccountSwitcher.tsx`)
+- Comprehensive self-hosting setup guide (`docs/SETUP.md`)
+- Editorial landing page redesign with dual-phone showcase, FAQ accordion, and dismissible demo notice (`app/page.tsx`, `app/_components/`)
 
 ### Fixed
+- Fixed Follow Gate querying nonexistent `follows_business` field instead of `is_user_follow_business` and failing open before DM user consent (`lib/instagram.ts`)
+- Fixed Follow Prompt containing an external URL and added atomic `conversation_state` claiming + forgiving follow-confirmation matching (`lib/instagram.ts`)
+- Added `quick_reply.payload` and `postback` handling plus `is_echo` filtering in `/api/webhook`
+- Eliminated bot self-reply comment loops by skipping threaded `parent_id` replies, checking `ig_username` / `webhook_account_id` / `entryId` / reply-variant text, and breaking after the first matched rule (`app/api/webhook/route.ts`, `lib/instagram.ts`)
+- Guarded `searchParams` and contact `tags` nulls across dashboard pages (`app/dashboard/**`, `app/login/page.tsx`)
 
-### Security
+### Removed
+- Removed committed local logs (`dev_server.log`, `supabase_out.log`), scratch stub (`test_supabase.js`), and redundant placeholder docs
 
 ---
 
@@ -36,34 +30,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Instagram comment-to-DM automation engine (`lib/instagram.ts`)
-- Webhook listener with Meta Graph API integration (`app/api/webhook/`)
-- Webhook deduplication to prevent duplicate DM sends
-- Rate-limited message queue with database-enforced guardrails
-- Link tracking and click analytics
-- Follow-check step (optionally require users to follow the account before receiving the DM)
-- Public reply variants (A/B test reply messages)
-- Cron endpoint to drain the send queue (`app/api/cron/drain-queue`)
-- GitHub Actions cron workflow (`.github/workflows/cron.yml`) — runs every 10 minutes
-- Dashboard with account, automation, contacts, conversations, and analytics views
-- Password-protected dashboard middleware
-- AES-256-GCM encryption for stored Instagram access tokens (`lib/crypto.ts`)
-- Supabase migrations:
-  - `20260628000000_init.sql` — core schema
-  - `20260628000001_analytics.sql` — analytics tables
-  - `20260628000002_remove_auth.sql` — simplified auth model
-  - `20260629000000_webhook_id.sql` — webhook event IDs
-  - `20260629000001_simplify_model.sql` — schema simplifications
-  - `20260630000000_processed_comments.sql` — processed comment tracking
-- Privacy, Terms, and Data Deletion pages (Meta compliance)
-- Landing page (`app/page.tsx`) with feature highlights and CTAs
-
-### Security
-- Encrypted Instagram tokens at rest
-- `META_VERIFY_TOKEN` for webhook verification
-- Bearer-token auth on the cron endpoint
-- Dashboard password gate
-
----
+- Webhook listener with Meta Graph API signature verification and deduplication (`app/api/webhook/route.ts`)
+- Rate-limited `send_queue` + cron drain endpoint (`app/api/cron/drain-queue/route.ts`) + GitHub Actions workflow (`.github/workflows/cron.yml`)
+- Tracked link redirector (`/r/[id]`) and Analytics dashboard (`app/dashboard/analytics/`)
+- Contacts management, tagging, and CSV export (`app/dashboard/contacts/`)
+- Settings page with Instagram credential refresh (`app/dashboard/settings/`)
+- Password-protected dashboard middleware (`middleware.ts`)
+- AES-256-GCM encryption for stored access tokens (`lib/crypto.ts`)
+- Consolidated Supabase PostgreSQL schema (`supabase/migrations/20260628000000_init.sql`)
+- Privacy, Terms, and Data Deletion compliance pages
 
 [Unreleased]: https://github.com/Qaxlabs/AutoDMX/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/Qaxlabs/AutoDMX/releases/tag/v0.1.0

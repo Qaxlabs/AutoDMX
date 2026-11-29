@@ -4,14 +4,14 @@
 
 @layer base {
   :root {
-    --background: 250 250 252; /* #fafafc Apple canvas */
-    --foreground: 17 24 39; /* #111827 deep text */
+    --background: 250 249 246; /* #faf9f6 warm editorial canvas */
+    --foreground: 34 34 31; /* #22221f deep warm charcoal */
     --card: 255 255 255;
-    --card-foreground: 17 24 39;
-    --border: 228 228 231; /* #e4e4e7 */
-    --border-subtle: 244 244 245; /* #f4f4f5 */
-    --muted: 113 113 122; /* #71717a */
-    --muted-bg: 244 244 245;
+    --card-foreground: 34 34 31;
+    --border: 222 222 215; /* #deded7 */
+    --border-subtle: 243 243 238; /* #f3f3ee */
+    --muted: 98 98 94; /* #62625e */
+    --muted-bg: 243 243 238;
   }
 
   .dark {
@@ -33,15 +33,17 @@
 
   html {
     color-scheme: light dark;
+    scroll-behavior: smooth;
   }
 
   body {
     background-color: rgb(var(--background));
     color: rgb(var(--foreground));
+    text-rendering: optimizeLegibility;
     font-feature-settings: "ss01", "cv11";
     min-height: 100vh;
-    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
