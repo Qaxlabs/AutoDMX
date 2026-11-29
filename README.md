@@ -145,14 +145,19 @@ Fill in `.env.local` (and your hosting provider's environment variables):
 
 > ⚠️ **Never commit `.env.local`** — it is ignored by `.gitignore`.
 
-### 4. Run locally or deploy
+### 4. Run locally or deploy to Netlify
 ```bash
 npm run dev
 ```
-Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) and sign in with `DASHBOARD_PASSWORD`.
+Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) and sign in with `DASHBOARD_PASSWORD` to preview the UI and configure rules.
 
-### 5. Connect Meta webhooks
-Point your Meta App's Instagram webhook to `https://your-domain.com/api/webhook` using `META_VERIFY_TOKEN`, and subscribe to **both** `comments` and `messages`.
+> ⚠️ **Important:** Live Instagram comment webhooks **will not trigger on `localhost`** because Meta requires a public HTTPS domain (such as your deployed **Netlify** URL) verified with your `META_VERIFY_TOKEN`. For local webhook simulation, use `node mock-trigger.js` or expose port `3000` with `ngrok`.
+
+### 5. Deploy & connect Meta webhooks
+1. Deploy the `main` branch to **Netlify** (or Vercel) with the environment variables above.
+2. In your Meta App Dashboard, set the webhook Callback URL to `https://your-site.netlify.app/api/webhook` using your `META_VERIFY_TOKEN`, and subscribe to **both** `comments` and `messages`.
+
+👉 **Follow [`docs/SETUP.md`](./docs/SETUP.md) for the complete, step-by-step instructions** covering Supabase SQL setup, Meta App permissions, Tester invites, Netlify deployment, webhook verification, and GitHub Actions cron secrets.
 
 ---
 
