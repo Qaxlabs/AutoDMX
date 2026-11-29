@@ -66,9 +66,9 @@ If you're deploying AutoDMX yourself, please follow these recommendations:
 
 ### Database
 
-- ✅ Enable **Row Level Security (RLS)** on all Supabase tables. The included migrations set this up.
-- ✅ Restrict the `SUPABASE_SERVICE_ROLE_KEY` to server-side code only. Never expose it to the browser.
-- ✅ Use the `NEXT_PUBLIC_SUPABASE_ANON_KEY` for any client-side access — it's safe by design but limited by RLS.
+- ✅ Restrict the `SUPABASE_SERVICE_ROLE_KEY` to server-side code only (`lib/supabase.ts` and `utils/supabase/server.ts`). Never expose it to client components or the browser.
+- ✅ Protect the dashboard and internal APIs with a strong `DASHBOARD_PASSWORD` (`middleware.ts`) since server routes operate with the service role key.
+- ✅ Enable **Row Level Security (RLS)** policies if you expose any direct browser-side Supabase queries using `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 - ✅ Take regular database backups via the Supabase dashboard.
 
 ### Networking & deployment
@@ -82,7 +82,7 @@ If you're deploying AutoDMX yourself, please follow these recommendations:
 
 - ✅ Only grant the **minimum required scopes** to your Meta app.
 - ✅ Use a **long-lived access token** (60 days) and refresh it before expiry.
-- ✅ Subscribe only to the **webhook fields you actually need** (e.g. `comments`).
+- ✅ Subscribe only to the **webhook fields you actually need** (`comments` and `messages`).
 - ✅ Verify the `X-Hub-Signature-256` header on inbound webhooks to confirm they came from Meta. See `app/api/webhook/route.ts` for the verification implementation.
 
 ### Dependencies

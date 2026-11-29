@@ -27,18 +27,23 @@ const config: Config = {
       },
       fontFamily: {
         sans: [
+          "var(--font-geist-sans)",
+          "var(--font-inter)",
+          "system-ui",
           "-apple-system",
-          "BlinkMacSystemFont",
-          "SF Pro Display",
-          "SF Pro Text",
+          "sans-serif",
+        ],
+        display: [
+          "var(--font-inter)",
           "var(--font-geist-sans)",
           "system-ui",
           "sans-serif",
         ],
         mono: [
-          "SF Mono",
           "var(--font-geist-mono)",
           "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
           "monospace",
         ],
       },

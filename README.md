@@ -6,19 +6,16 @@
 
 # AutoDMX
 
-### Turn Instagram Comments into Conversions — Instantly.
+### Turn Instagram Comments into Private DMs — Automatically.
 
-> **Self-hosted, open-source Instagram comment-to-DM automation.**
-> Watch your Instagram posts for trigger keywords, auto-reply with a personalized DM, and
-> deliver links, lead magnets, or call-to-actions — built with **Next.js 14**, **TypeScript**, and **Supabase**.
+> **Self-hosted, open-source ManyChat alternative for Instagram.**  
+> Watch your Instagram posts and reels for trigger keywords, verify followers via Meta's API, and deliver tracked link buttons straight to their inbox — built with **Next.js 14**, **TypeScript**, and **Supabase**.
 
 <!--
-Repo metadata (helps GitHub, Google, Bing, Brave, DuckDuckGo, and AI search index this README):
-
 name: AutoDMX
-description: Self-hosted, open-source Instagram comment-to-DM automation. Capture leads, deliver links, and grow sales — straight from your comments.
+description: Self-hosted, open-source Instagram comment-to-DM automation. Capture leads, deliver link buttons, and grow followers — straight from your comments.
 homepage: https://autodmx.netlify.app
-topics: instagram-automation, instagram-bot, comment-to-dm, instagram-dm, auto-reply, lead-generation, instagram-marketing, social-media-automation, meta-graph-api, manychat-alternative, self-hosted, open-source, nextjs, typescript, supabase, tailwindcss, webhooks
+topics: instagram-automation, instagram-bot, comment-to-dm, instagram-dm, auto-reply, lead-generation, instagram-marketing, meta-graph-api, manychat-alternative, self-hosted, open-source, nextjs, typescript, supabase, tailwindcss, webhooks
 -->
 
 <p align="center">
@@ -38,10 +35,10 @@ topics: instagram-automation, instagram-bot, comment-to-dm, instagram-dm, auto-r
 </p>
 
 <p align="center">
-  <a href="https://autodmx.qaxlabs.com"><strong>Website</strong></a> ·
-  <a href="https://autodmx.qaxlabs.com/docs"><strong>Docs</strong></a> ·
-  <a href="#-demo"><strong>Demo</strong></a> ·
-  <a href="#-quick-start"><strong>Quick Start</strong></a> ·
+  <a href="https://autodmx.netlify.app"><strong>Live Demo</strong></a> ·
+  <a href="./docs/SETUP.md"><strong>Setup Guide</strong></a> ·
+  <a href="./docs/ARCHITECTURE.md"><strong>Architecture</strong></a> ·
+  <a href="#-demo"><strong>Video</strong></a> ·
   <a href="https://github.com/Qaxlabs/AutoDMX/discussions"><strong>Discussions</strong></a>
 </p>
 
@@ -56,36 +53,33 @@ Built by **[Qaxlabs](https://github.com/Qaxlabs)** ·
 
 ## 🔎 What is AutoDMX?
 
-**AutoDMX** is an open-source, self-hosted **Instagram automation platform** that turns public Instagram comments into private DMs. Use it to:
+**AutoDMX** is an open-source, self-hosted **Instagram comment-to-DM automation platform**. Use it to:
 
-- 🤖 Auto-reply to comments with **keyword triggers** (`"PRICE"`, `"LINK"`, `"INFO"` …)
-- 📩 Send **personalized DMs** with links, lead magnets, coupons, or PDFs
-- 📈 Track **click-throughs and conversions** in a built-in dashboard
-- 🛡️ Stay compliant with **Meta rate limits** (rate-limiting enforced at the database level)
-- 🔁 Optionally **gate DMs behind a follow** to grow your audience
+- 🤖 Auto-reply to comments with **keyword triggers** (`"LINK"`, `"GUIDE"`, `"PRICE"`) or **Match any comment**
+- 🔘 Deliver tracked links as native **Meta Button Templates** (`web_url` buttons) with plain-text fallback
+- 🔁 Gate links behind a **Follow Gate** (`is_user_follow_business` verification + `"I followed!"` quick reply)
+- 📊 Track **comments, DMs, follow pass rates, and link clicks** in real time
+- 🛡️ Stay within **Meta's 200 DMs/hour limit** with database-backed queuing and GitHub Actions cron
 
-It is the **ManyChat / IGdm alternative you can self-host** — no monthly fee, no vendor lock-in, full data ownership.
+No monthly subscriber taxes, no vendor lock-in, and 100% ownership of your leads in Supabase.
 
 ---
 
 ## ✨ Features
 
-- 🎯 **Comment-to-DM Automation** — Automatically reply to comments on your posts with a personalized DM containing links, lead magnets, or call-to-actions.
-- 🔐 **AES-256-GCM Encryption** — Instagram access tokens are encrypted at rest before database writes, keeping credentials fully secure.
-- 🏠 **Self-Hosted & Serverless** — Runs on Next.js with GitHub Actions for scheduled tasks. No heavy Redis or worker servers required.
-- 📊 **Built-in Analytics** — Track link clicks, follow-throughs, and conversion performance from the dashboard.
-- 🛡️ **Meta API Guardrails** — Rate limiting enforced at the database level. Respects Meta's published limits out-of-the-box to keep your Instagram accounts active.
-- 🔁 **Follow-Gating** — Optionally require users to follow your account before receiving the DM, with a custom follow-prompt message.
-- 🧪 **Public Reply Variants** — A/B test multiple reply messages to optimize engagement.
-- 🧹 **Webhook Deduplication** — Prevents duplicate DM sends when Meta re-delivers webhook events.
-- 🔒 **Dashboard Password Protection** — Single-password gate keeps your automation controls private.
-- 📥 **Data Deletion Endpoint** — Compliant with Meta's data deletion callback requirements.
+- **Comment-to-DM Automation** — Trigger on specific reels/posts or across all posts with rotating public reply variants.
+- **Follow Gate Verification** — Sends a clean `@username` follow prompt with an interactive `"I followed!"` button, verifies follow status after DM consent via `is_user_follow_business`, and unlocks your links.
+- **Button Template Delivery** — Sends up to 3 tracked `/r/[id]` links as clean `web_url` buttons in DMs.
+- **Self-Reply & Deduplication Guards** — Deduplicates `comment_id` in `processed_comments`, skips threaded replies (`parent_id`), ignores self-comments, and stops after the first matching rule.
+- **AES-256-GCM Encryption** — Encrypts Instagram access tokens at rest (`lib/crypto.ts`) before saving to Postgres.
+- **Contacts & CSV Export** — Searchable contact directory with custom tags, follow status badges, and 1-click CSV export.
+- **Meta Compliance Ready** — Includes `/privacy`, `/terms`, and `/data-deletion` routes plus password-gated `/dashboard` middleware.
 
 ---
 
 ## 🖼️ Demo
 
-Watch the full walkthrough on YouTube:
+Watch the walkthrough on YouTube:
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=Yu7mTyr_rkU" target="_blank" rel="noopener">
@@ -93,7 +87,6 @@ Watch the full walkthrough on YouTube:
       src="https://i.ytimg.com/vi/Yu7mTyr_rkU/maxresdefault.jpg"
       alt="AutoDMX — Demo Walkthrough"
       width="720"
-      style="border-radius:12px;border:1px solid #e4e4e7;"
     />
   </a>
 </p>
@@ -106,222 +99,132 @@ Watch the full walkthrough on YouTube:
   <a href="https://youtu.be/Yu7mTyr_rkU" target="_blank" rel="noopener">Short link</a>
 </p>
 
-The dashboard provides a clean interface to:
-
-- View your connected Instagram accounts and recent posts
-- Create and edit automations (trigger keyword, DM message, links, follow requirement)
-- Inspect contacts, conversations, and analytics
-- Manage link tracking and click performance
-
-
-
 ---
 
 ## 🚀 Quick Start
 
-### Prerequisites
+For the full walkthrough (including Meta App setup, Tester invites, Netlify deployment, and GitHub Actions secrets), read the **[Setup Guide](./docs/SETUP.md)**.
 
-- **Node.js 18+** and **npm** (or yarn / pnpm / bun)
-- A **Supabase** project (free tier works) — [Create one](https://supabase.com/)
-- A **Meta Developer App** with Instagram Graph API access — [Set one up](https://developers.facebook.com/apps/)
-- A **Netlify** (or any Node.js host) account to deploy, or run locally for development
-
-### 1. Clone the repository
-
+### 1. Clone & install
 ```bash
 git clone https://github.com/Qaxlabs/AutoDMX.git
 cd AutoDMX
-```
-
-### 2. Install dependencies
-
-```bash
 npm install
 ```
 
+### 2. Apply Supabase schema
+Create a project at [supabase.com](https://supabase.com/) and run [`supabase/migrations/20260628000000_init.sql`](./supabase/migrations/20260628000000_init.sql) in the SQL Editor (or run `supabase db push`).
+
 ### 3. Configure environment variables
-
-Copy the example file and fill in your credentials:
-
 ```bash
 cp .env.example .env.local
 ```
 
-See [`.env.example`](./.env.example) for the full list. You'll need:
+Generate a 32-byte encryption key:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Fill in `.env.local` (and your hosting provider's environment variables):
 
 | Variable | Description |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-side only) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (client-safe) |
-| `ENCRYPTION_KEY` | A 32+ character random string used to encrypt Instagram tokens |
-| `META_VERIFY_TOKEN` | A random string you set, used to verify the Instagram webhook |
-| `META_APP_SECRET` | Your Meta app's secret |
-| `META_APP_ID` | Your Meta app ID |
-| `META_INITIAL_ACCESS_TOKEN` | A long-lived Meta user access token |
-| `CRON_SECRET` | Random secret used to authorize the cron endpoint |
-| `DASHBOARD_PASSWORD` | Password to gate the dashboard |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
+| `ENCRYPTION_KEY` | 32+ char secret for AES-256-GCM token encryption |
+| `META_APP_ID` | Meta / Instagram App ID |
+| `META_APP_SECRET` | Meta / Instagram App Secret |
+| `META_VERIFY_TOKEN` | Random string you choose for webhook verification |
+| `META_INITIAL_ACCESS_TOKEN` | Long-lived Instagram User Access Token |
+| `CRON_SECRET` | Bearer secret protecting `/api/cron/drain-queue` |
+| `DASHBOARD_PASSWORD` | Password protecting `/dashboard` |
+| `NEXT_PUBLIC_SITE_URL` | Deployed URL (used for tracked `/r/` links) |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | Public support email for legal/compliance pages |
+| `OPERATOR_NAME` | Your name or brand for legal/compliance pages |
 
-> ⚠️ **Never commit your `.env.local` file.** It's already covered by `.gitignore`.
+> ⚠️ **Never commit `.env.local`** — it is ignored by `.gitignore`.
 
-### 4. Run database migrations
-
-Apply the SQL files in `supabase/migrations/` to your Supabase project. The easiest way is via the [Supabase CLI](https://supabase.com/docs/guides/cli):
-
-```bash
-supabase db push
-```
-
-Or copy/paste the SQL manually via the Supabase dashboard's SQL editor.
-
-### 5. Run the development server
-
+### 4. Run locally or deploy to Netlify
 ```bash
 npm run dev
 ```
+Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) and sign in with `DASHBOARD_PASSWORD` to preview the UI and configure rules.
 
-Open [http://localhost:3000](http://localhost:3000) to see the landing page, or [http://localhost:3000/dashboard](http://localhost:3000/dashboard) for the automation dashboard.
+> ⚠️ **Important:** Live Instagram comment webhooks **will not trigger on `localhost`** because Meta requires a public HTTPS domain (such as your deployed **Netlify** URL) verified with your `META_VERIFY_TOKEN`. For local webhook simulation, use `node mock-trigger.js` or expose port `3000` with `ngrok`.
 
-### 6. Configure the Meta webhook
+### 5. Deploy & connect Meta webhooks
+1. Deploy the `main` branch to **Netlify** (or Vercel) with the environment variables above.
+2. In your Meta App Dashboard, set the webhook Callback URL to `https://your-site.netlify.app/api/webhook` using your `META_VERIFY_TOKEN`, and subscribe to **both** `comments` and `messages`.
 
-In your Meta App dashboard, set the webhook callback URL to:
-
-```
-https://your-domain.com/api/webhook
-```
-
-Subscribe to the following fields:
-
-- `comments` — to receive comment events
-- `messages` — to receive DM events (optional)
-
-Use the same `META_VERIFY_TOKEN` value for webhook verification.
+👉 **Follow [`docs/SETUP.md`](./docs/SETUP.md) for the complete, step-by-step instructions** covering Supabase SQL setup, Meta App permissions, Tester invites, Netlify deployment, webhook verification, and GitHub Actions cron secrets.
 
 ---
 
 ## 🏗️ Architecture
 
-```
+```text
 ┌─────────────────┐    webhook     ┌──────────────────┐
 │  Instagram API  │ ─────────────► │  /api/webhook    │
 └─────────────────┘                └────────┬─────────┘
-                                            │
-                                            ▼
-                                   ┌──────────────────┐
-                                   │  lib/instagram   │
-                                   │  (queue + send)  │
+         ▲                                  │
+         │ Graph API v21.0                  ▼
+         │                         ┌──────────────────┐
+         └──────────────────────── │  lib/instagram   │
+                                   │  (rules + gate)  │
                                    └────────┬─────────┘
                                             │
                             ┌───────────────┼───────────────┐
                             ▼               ▼               ▼
                       ┌──────────┐   ┌──────────┐   ┌──────────────┐
-                      │ Supabase │   │  Meta    │   │ GitHub       │
-                      │ (data)   │   │  Graph   │   │ Actions cron │
+                      │ Supabase │   │ /r/[id]  │   │ GitHub       │
+                      │ Postgres │   │ redirect │   │ Actions cron │
                       └──────────┘   └──────────┘   └──────────────┘
 ```
 
-- **`app/`** — Next.js App Router pages and API routes
-- **`lib/`** — Core automation logic, encryption, Supabase client
-- **`utils/`** — Server-side Supabase helpers
-- **`supabase/migrations/`** — Database schema, applied in order
-- **`.github/workflows/`** — Scheduled cron job that drains the send queue
-- **`middleware.ts`** — Dashboard password gate
+Read the full breakdown in **[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)**.
 
 ---
 
 ## 📚 Documentation
 
-- **[Quick Start](#-quick-start)** — Get up and running in 5 minutes
-- **[Contributing Guide](./CONTRIBUTING.md)** — How to contribute code, report bugs, and suggest features
-- **[Code of Conduct](./CODE_OF_CONDUCT.md)** — Community guidelines
-- **[Security Policy](./SECURITY.md)** — How to report vulnerabilities
-- **[Changelog](./CHANGELOG.md)** — Release history
-- **[License (MIT)](./LICENSE)** — Open-source terms
-
----
-
-## 🤝 Contributing
-
-Contributions are what make the open-source community such an amazing place to learn, inspire, and create. **Any contribution you make is greatly appreciated.**
-
-Please read [`CONTRIBUTING.md`](./CONTRIBUTING.md) for details on our code of conduct, the process for submitting pull requests, and the development setup.
-
-### Good first issues
-
-- 🐛 Bug reports — [open an issue](https://github.com/Qaxlabs/AutoDMX/issues/new?template=bug_report.md)
-- 💡 Feature requests — [open an issue](https://github.com/Qaxlabs/AutoDMX/issues/new?template=feature_request.md)
-- 📖 Documentation improvements
-- 🧪 Tests
-- 🌍 Translations
-
----
-
-## 🔒 Security
-
-AutoDMX takes security seriously. **Do not file public issues for security vulnerabilities.** Please read our [`SECURITY.md`](./SECURITY.md) for responsible disclosure guidelines.
-
-All Instagram access tokens are encrypted at rest using **AES-256-GCM** with a key derived from your `ENCRYPTION_KEY` environment variable. See `lib/crypto.ts` for the implementation.
-
----
-
-## 🪪 License
-
-Distributed under the **MIT License**. See [`LICENSE`](./LICENSE) for the full text.
-
-In short: AutoDMX is free and open-source software. You are free to use, modify, distribute, and sublicense it for personal, educational, or commercial purposes.
-
----
-
-## 🙏 Acknowledgments
-
-- [Next.js](https://nextjs.org/) — The React framework
-- [Supabase](https://supabase.com/) — Postgres + Auth + Realtime
-- [Meta Graph API](https://developers.facebook.com/docs/instagram-api/) — Instagram platform
-- [Tailwind CSS](https://tailwindcss.com/) — Styling
-- [Vercel](https://vercel.com/) — Hosting inspiration
-- All the [contributors](https://github.com/Qaxlabs/AutoDMX/graphs/contributors) who make this project better
-
----
-
-## 📞 Support & Community
-
-- 🐛 **Bug reports & features:** [GitHub Issues](https://github.com/Qaxlabs/AutoDMX/issues)
-- 💬 **Questions & discussion:** [GitHub Discussions](https://github.com/Qaxlabs/AutoDMX/discussions)
-- 📖 **Documentation:** [README](./README.md) and inline code comments
-
----
-
-## 🔍 Topics / Keywords
-
-`instagram-automation` · `instagram-bot` · `comment-to-dm` · `instagram-dm` · `auto-reply` ·
-`lead-generation` · `instagram-marketing` · `social-media-automation` · `meta-graph-api` ·
-`manychat-alternative` · `self-hosted` · `open-source` · `nextjs` · `typescript` ·
-`supabase` · `tailwindcss` · `webhooks`
-
----
-
-## 🌟 Show your support
-
-If AutoDMX saved you a subscription fee or made your launch smoother — **give it a ⭐** at the top of this page. Stars are how GitHub (and Google) decide a repo is worth showing to other developers, so it really helps.
+| Document | Description |
+| --- | --- |
+| **[Setup Guide](./docs/SETUP.md)** | Complete step-by-step self-hosting & Meta App configuration |
+| **[Architecture](./docs/ARCHITECTURE.md)** | Code layout, webhook & Follow Gate flows, DB schema, security model |
+| **[Deployment Guide](./docs/DEPLOYMENT.md)** | Netlify, Vercel, Docker, bare Node.js, and cron configuration |
+| **[Development Guide](./docs/DEVELOPMENT.md)** | Local scripts (`mock-trigger.js`, `test-routes.js`), migrations, workflow |
+| **[FAQ](./docs/FAQ.md)** | Common questions on Follow Gate, Button Templates, Meta modes, troubleshooting |
+| **[Contributing](./CONTRIBUTING.md)** | How to report issues, propose features, and submit PRs |
+| **[Security Policy](./SECURITY.md)** | Vulnerability disclosure and self-hosting hardening checklist |
+| **[Roadmap](./ROADMAP.md)** & **[Changelog](./CHANGELOG.md)** | Planned improvements and release history |
 
 ---
 
 ## 📈 Why developers pick AutoDMX
 
-| | AutoDMX | ManyChat | IGdm Pro |
-| --- | :---: | :---: | :---: |
-| Self-hosted / data ownership | ✅ | ❌ | ❌ |
-| Open source (MIT) | ✅ | ❌ | ❌ |
-| Meta-compliant rate limiting | ✅ | ✅ | ⚠️ |
-| Built-in click & conversion analytics | ✅ | 💲 | ❌ |
-| One-time deploy on free tiers | ✅ | ❌ | ❌ |
+| Feature | AutoDMX | Hosted SaaS (ManyChat, etc.) |
+| --- | :---: | :---: |
+| Self-hosted / full data ownership | ✅ | ❌ |
+| Open source (MIT) | ✅ | ❌ |
+| Meta rate-limit queue & guardrails | ✅ | ✅ |
+| Follow Gate + Button Template DMs | ✅ | 💲 |
+| Built-in click & conversion analytics | ✅ | 💲 |
+| Free-tier deploy (Netlify / Vercel + Supabase) | ✅ | ❌ |
 
 ---
 
+## 🪪 License & Support
+
+Distributed under the **[MIT License](./LICENSE)**.
+
+- 🐛 **Bugs & Features:** [GitHub Issues](https://github.com/Qaxlabs/AutoDMX/issues)
+- 💬 **Questions:** [GitHub Discussions](https://github.com/Qaxlabs/AutoDMX/discussions)
+- 🔒 **Security:** Follow [`SECURITY.md`](./SECURITY.md)
+
 <div align="center">
 
-**Built with ❤️ by [Qaxlabs](https://github.com/Qaxlabs) and contributors.**
-
-⭐ **Star this repo** if AutoDMX helped you — it motivates us to keep building!
+**Built by [Qaxlabs](https://github.com/Qaxlabs) and contributors.**  
+⭐ **Star this repository** if AutoDMX helps you automate your Instagram workflow!
 
 </div>
