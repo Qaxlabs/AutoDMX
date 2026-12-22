@@ -82,7 +82,7 @@ No monthly subscriber taxes, no vendor lock-in, and 100% ownership of your leads
 Watch the walkthrough on YouTube:
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=Yu7mTyr_rkU" target="_blank" rel="noopener">
+  <a href="https://youtu.be/vFVAcZa-Epk?si=p8wHPPWTRetEcK3i" target="_blank" rel="noopener">
     <img
       src="https://i.ytimg.com/vi/Yu7mTyr_rkU/maxresdefault.jpg"
       alt="AutoDMX — Demo Walkthrough"
