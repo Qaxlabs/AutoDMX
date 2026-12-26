@@ -92,11 +92,11 @@ Watch the walkthrough on YouTube:
 </p>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=Yu7mTyr_rkU" target="_blank" rel="noopener">
+  <a href="https://youtu.be/vFVAcZa-Epk?si=p8wHPPWTRetEcK3i" target="_blank" rel="noopener">
     <strong>▶ Watch on YouTube</strong>
   </a>
   &nbsp;·&nbsp;
-  <a href="https://youtu.be/Yu7mTyr_rkU" target="_blank" rel="noopener">Short link</a>
+  <a href="https://youtu.be/vFVAcZa-Epk?si=p8wHPPWTRetEcK3i" target="_blank" rel="noopener">Short link</a>
 </p>
 
 ---
